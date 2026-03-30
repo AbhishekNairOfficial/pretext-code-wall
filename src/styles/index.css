@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-surface-950 text-surface-100 antialiased;
+    font-feature-settings: 'ss01', 'ss02', 'cv01';
+    font-variant-numeric: tabular-nums;
+  }
+
+  ::selection {
+    @apply bg-surface-500/25;
+  }
+}
