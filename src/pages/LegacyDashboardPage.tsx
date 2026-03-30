@@ -4,7 +4,7 @@ import { useNaiveLayoutMetrics } from '../hooks/useNaiveLayoutMetrics';
 
 export function LegacyDashboardPage() {
   const shell = useDashboardShell();
-  const metricsMap = useNaiveLayoutMetrics(shell.filteredCards);
+  const metricsMap = useNaiveLayoutMetrics(shell.filteredCards, shell.collapsedInner);
 
   return (
     <DashboardView

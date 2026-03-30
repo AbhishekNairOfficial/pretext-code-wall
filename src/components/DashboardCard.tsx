@@ -130,16 +130,40 @@ export function DashboardCard({
         </div>
       )}
 
-      <p
-        className="text-[13px] leading-[20px] text-surface-400"
-        style={{
-          fontFamily: '"Geist Variable", system-ui, sans-serif',
-          fontSize: '13px',
-          lineHeight: '20px',
-        }}
-      >
-        {card.description}
-      </p>
+      {isExpanded ? (
+        <p
+          className="whitespace-pre-line text-[13px] leading-[20px] text-surface-400"
+          style={{
+            fontFamily: '"Geist Variable", system-ui, sans-serif',
+            fontSize: '13px',
+            lineHeight: '20px',
+          }}
+        >
+          {card.description}
+        </p>
+      ) : (
+        <p
+          className={cn(
+            'text-[13px] leading-[20px] text-surface-400',
+            metrics?.collapsedTruncated && 'whitespace-pre-line',
+          )}
+          style={{
+            fontFamily: '"Geist Variable", system-ui, sans-serif',
+            fontSize: '13px',
+            lineHeight: '20px',
+          }}
+        >
+          {metrics?.collapsedDisplayText ?? card.description}
+          {metrics?.collapsedTruncated && (
+            <>
+              {' '}
+              <span className="font-semibold text-accent transition-colors hover:text-accent-muted">
+                Show more
+              </span>
+            </>
+          )}
+        </p>
+      )}
 
       {isExpanded && (
         <div className="shrink-0 overflow-hidden">

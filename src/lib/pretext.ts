@@ -1,9 +1,15 @@
 import {
   prepare,
+  prepareWithSegments,
   layout,
+  layoutWithLines,
   type PreparedText,
+  type PreparedTextWithSegments,
   type LayoutResult,
 } from '@chenglou/pretext';
+
+export { prepareWithSegments, layoutWithLines };
+export type { PreparedTextWithSegments };
 
 /**
  * Must match the CSS font declaration exactly for accurate measurement.

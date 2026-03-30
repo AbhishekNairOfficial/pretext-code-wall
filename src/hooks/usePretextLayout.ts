@@ -1,14 +1,33 @@
 import { useMemo } from 'react';
 import type { DashboardCardDef } from '../data/dashboard';
-import { prepareText, measureHeight, type PreparedText } from '../lib/pretext';
+import {
+  prepareWithSegments,
+  layoutWithLines,
+  measureHeight,
+  DESC_FONT,
+  DESC_LINE_HEIGHT,
+  type PreparedTextWithSegments,
+} from '../lib/pretext';
+
+type CardPrepared = {
+  desc: PreparedTextWithSegments;
+  expanded?: PreparedTextWithSegments;
+};
+
+/** Suffix measured with preview so masonry matches the collapsed UI. */
+export const DESCRIPTION_SHOW_MORE_SUFFIX = ' Show more';
 
 export interface CardMetrics {
+  /** Collapsed: preview block (≤2 lines + optional suffix) at narrow width */
   descriptionHeight: number;
   descriptionLineCount: number;
   descriptionHeightWide: number;
   descriptionLineCountWide: number;
   expandedHeight?: number;
   expandedLineCount?: number;
+  /** Collapsed body text before the styled “Show more” (full description if not truncated) */
+  collapsedDisplayText: string;
+  collapsedTruncated: boolean;
 }
 
 export function usePretextLayout(
@@ -18,12 +37,12 @@ export function usePretextLayout(
   fontReady: boolean,
 ): Map<string, CardMetrics> {
   const prepared = useMemo(() => {
-    if (!fontReady) return new Map<string, { desc: PreparedText; expanded?: PreparedText }>();
-    const map = new Map<string, { desc: PreparedText; expanded?: PreparedText }>();
+    const map = new Map<string, CardPrepared>();
+    if (!fontReady) return map;
     for (const c of cards) {
       map.set(c.id, {
-        desc: prepareText(c.description),
-        expanded: c.expandedText ? prepareText(c.expandedText) : undefined,
+        desc: prepareWithSegments(c.description, DESC_FONT),
+        expanded: c.expandedText ? prepareWithSegments(c.expandedText, DESC_FONT) : undefined,
       });
     }
     return map;
@@ -40,14 +59,44 @@ export function usePretextLayout(
       const prep = prepared.get(c.id);
       if (!prep) continue;
 
-      const descNarrow = measureHeight(prep.desc, wNarrow);
+      const narrowLines = layoutWithLines(prep.desc, wNarrow, DESC_LINE_HEIGHT);
       const descWide = measureHeight(prep.desc, wWide);
 
+      let descriptionHeight: number;
+      let descriptionLineCount: number;
+      let collapsedDisplayText: string;
+      let collapsedTruncated: boolean;
+
+      if (narrowLines.lineCount === 0) {
+        descriptionHeight = 0;
+        descriptionLineCount = 0;
+        collapsedDisplayText = '';
+        collapsedTruncated = false;
+      } else if (narrowLines.lineCount <= 2) {
+        collapsedDisplayText = c.description;
+        collapsedTruncated = false;
+        descriptionHeight = narrowLines.height;
+        descriptionLineCount = narrowLines.lineCount;
+      } else {
+        const l1 = narrowLines.lines[0]!.text;
+        const l2 = narrowLines.lines[1]!.text;
+        collapsedDisplayText = `${l1}\n${l2}`;
+        collapsedTruncated = true;
+        const previewMeasured = measureHeight(
+          prepareWithSegments(`${l1}\n${l2}${DESCRIPTION_SHOW_MORE_SUFFIX}`, DESC_FONT),
+          wNarrow,
+        );
+        descriptionHeight = previewMeasured.height;
+        descriptionLineCount = previewMeasured.lineCount;
+      }
+
       const entry: CardMetrics = {
-        descriptionHeight: descNarrow.height,
-        descriptionLineCount: descNarrow.lineCount,
+        descriptionHeight,
+        descriptionLineCount,
         descriptionHeightWide: descWide.height,
         descriptionLineCountWide: descWide.lineCount,
+        collapsedDisplayText,
+        collapsedTruncated,
       };
 
       if (prep.expanded) {
